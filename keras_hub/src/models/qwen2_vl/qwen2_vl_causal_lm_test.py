@@ -1,3 +1,4 @@
+import keras
 import numpy as np
 import pytest
 from keras import ops
@@ -57,6 +58,28 @@ class Qwen2VLCausalLMTest(TestCase):
             init_kwargs=self.init_kwargs,
             train_data=self.train_data,
             expected_output_shape=(2, 7, 37),
+        )
+
+    def test_fit_applies_dropout(self):
+        backbone = Qwen2VLBackbone(
+            vocabulary_size=self.preprocessor.tokenizer.vocabulary_size(),
+            num_layers=2,
+            num_query_heads=4,
+            num_key_value_heads=2,
+            hidden_dim=8,
+            intermediate_dim=16,
+            dropout=0.5,
+        )
+        causal_lm = Qwen2VLCausalLM(
+            backbone=backbone, preprocessor=self.preprocessor
+        )
+        # With a learning rate of 0, only dropout can change the loss.
+        causal_lm.compile(optimizer=keras.optimizers.SGD(0.0))
+        x = self.train_data[0]
+        evaluate_loss = causal_lm.evaluate(x, verbose=0, return_dict=True)
+        history = causal_lm.fit(x, verbose=0)
+        self.assertNotAllClose(
+            evaluate_loss["loss"], history.history["loss"][0]
         )
 
     def test_generate(self):

@@ -95,10 +95,15 @@ class Qwen3VLCausalLM(CausalLM):
             self.backbone._fill_inputs(inputs), *args, **kwargs
         )
 
-    def call(self, inputs, *args, **kwargs):
+    def call(self, inputs, training=None, mask=None, **kwargs):
         # The JAX trainer runs `predict`, `fit` and `evaluate` through
         # `stateless_call`, which skips `__call__`.
-        return super().call(self.backbone._fill_inputs(inputs), *args, **kwargs)
+        return super().call(
+            self.backbone._fill_inputs(inputs),
+            training=training,
+            mask=mask,
+            **kwargs,
+        )
 
     def score(
         self,

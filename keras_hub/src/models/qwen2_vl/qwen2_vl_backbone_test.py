@@ -32,6 +32,15 @@ class Qwen2VLBackboneTest(TestCase):
             expected_output_shape=(1, 5, 128),
         )
 
+    def test_fit_applies_dropout(self):
+        model = Qwen2VLBackbone(**self.init_kwargs, dropout=0.5)
+        # With a learning rate of 0, only dropout can change the loss.
+        model.compile(optimizer=keras.optimizers.SGD(0.0), loss="mse")
+        y = np.ones((1, 5, 128), dtype="float32")
+        evaluate_loss = model.evaluate(self.input_data, y, verbose=0)
+        history = model.fit(self.input_data, y, verbose=0)
+        self.assertNotAllClose(evaluate_loss, history.history["loss"][0])
+
     @pytest.mark.large
     def test_saved_model(self):
         self.run_model_saving_test(

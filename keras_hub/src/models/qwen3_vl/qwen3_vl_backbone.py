@@ -270,10 +270,12 @@ class Qwen3VLBackbone(Backbone):
     def __call__(self, inputs, *args, **kwargs):
         return super().__call__(self._fill_inputs(inputs), *args, **kwargs)
 
-    def call(self, inputs, *args, **kwargs):
+    def call(self, inputs, training=None, mask=None, **kwargs):
         # The JAX trainer runs `predict`, `fit` and `evaluate` through
         # `stateless_call`, which skips `__call__`.
-        return super().call(self._fill_inputs(inputs), *args, **kwargs)
+        return super().call(
+            self._fill_inputs(inputs), training=training, mask=mask, **kwargs
+        )
 
     def _fill_inputs(self, inputs):
         """Fill in the inputs a caller left out.
